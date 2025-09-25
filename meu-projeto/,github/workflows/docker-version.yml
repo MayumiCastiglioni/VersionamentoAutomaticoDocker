@@ -11,18 +11,18 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      # Checkout do repositório
+      # 1. Clonar o repositório
       - name: Checkout code
         uses: actions/checkout@v3
 
-      # Login no Docker Hub
+      # 2. Login no Docker Hub
       - name: Login to DockerHub
         uses: docker/login-action@v2
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      # Gera nova versão automaticamente
+      # 3. Gerar nova versão automaticamente
       - name: Generate version
         id: version
         run: |
@@ -36,21 +36,20 @@ jobs:
           echo "Nova versão: $VERSION"
           echo "version=$VERSION" >> $GITHUB_ENV
 
-      # Build da imagem com tag da nova versão
+      # 4. Construir a imagem Docker com a nova versão
       - name: Build Docker Image
         run: |
-          docker build -t ${{ secrets.DOCKER_USERNAME }}/meu-app:${{ env.version }} .
+          docker build -t mayumigerminare/versionamento-automatico-docker:${{ env.version }} .
 
-      # Push para o Docker Hub
+      # 5. Enviar a imagem pro Docker Hub
       - name: Push Docker Image
         run: |
-          docker push ${{ secrets.DOCKER_USERNAME }}/meu-app:${{ env.version }}
+          docker push mayumigerminare/versionamento-automatico-docker:${{ env.version }}
 
-      # Criar uma tag no repositório
+      # 6. Criar uma nova tag no GitHub
       - name: Create Git tag
         run: |
-          git config may.castiglioni github-actions
-          git config mayumi.castiglioni@germinare.org.br github-actions@github.com
+          git config user.name github-actions
+          git config user.email github-actions@github.com
           git tag ${{ env.version }}
           git push origin ${{ env.version }}
-
