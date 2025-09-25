@@ -1,0 +1,56 @@
+name: Docker Image CI with Auto Versioning
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Checkout do repositório
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      # Login no Docker Hub
+      - name: Login to DockerHub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
+      # Gera nova versão automaticamente
+      - name: Generate version
+        id: version
+        run: |
+          if git describe --tags --abbrev=0; then
+            LAST_TAG=$(git describe --tags --abbrev=0)
+          else
+            LAST_TAG="v0.0.0"
+          fi
+          echo "Última versão: $LAST_TAG"
+          VERSION=$(echo $LAST_TAG | awk -F. '{printf("%s.%s.%s", $1, $2, $3+1)}')
+          echo "Nova versão: $VERSION"
+          echo "version=$VERSION" >> $GITHUB_ENV
+
+      # Build da imagem com tag da nova versão
+      - name: Build Docker Image
+        run: |
+          docker build -t ${{ secrets.DOCKER_USERNAME }}/meu-app:${{ env.version }} .
+
+      # Push para o Docker Hub
+      - name: Push Docker Image
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/meu-app:${{ env.version }}
+
+      # Criar uma tag no repositório
+      - name: Create Git tag
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git tag ${{ env.version }}
+          git push origin ${{ env.version }}
+
